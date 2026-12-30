@@ -1,0 +1,32 @@
+meta {
+  name: Consultar analiticas
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/graphql
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:json {
+  {
+    "query": "{ occupancyAnalytics { totalSpaces occupancyRate occupancyByLocation { name occupancyRate } occupancyByType { name occupancyRate } totalRevenue revenueByPeriod(period: MONTH) { periodStart revenue } membershipsExpiringSoon topUsers } }"
+  }
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("agrupa por sede", function () {
+    const names = res.getBody().data.occupancyAnalytics.occupancyByLocation.map((g) => g.name);
+    expect(names).to.include("Centro");
+  });
+}

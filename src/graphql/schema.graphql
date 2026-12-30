@@ -1,8 +1,13 @@
+enum SpaceType {
+  INDIVIDUAL_DESK
+  PRIVATE_ROOM
+  ENTERPRISE_SUITE
+}
+
 type User {
   id: ID!
   name: String!
   email: String!
-  password: String!
   role: String!
 }
 
@@ -19,24 +24,66 @@ type Booking {
 type Space {
   id: ID!
   name: String!
-  type: String!
+  type: SpaceType!
   capacity: Int!
-  pricePerHour: Int!
+  pricePerHour: Float!
+  location: String!
   isActive: Boolean!
   createdAt: String!
+  "Solo visible para administradores"
   bookings: [Booking!]
+}
+
+"Ocupación en este momento de un grupo de espacios activos"
+type OccupancyGroup {
+  "Nombre de la sede o tipo de espacio"
+  name: String!
+  totalSpaces: Int!
+  occupiedSpaces: Int!
+  "Porcentaje de 0 a 100"
+  occupancyRate: Float!
+}
+
+enum RevenuePeriod {
+  DAY
+  WEEK
+  MONTH
+  YEAR
+}
+
+type RevenueEntry {
+  "Inicio del período (UTC)"
+  periodStart: String!
+  revenue: Float!
 }
 
 type OccupancyAnalytics {
   totalSpaces: Int!
   occupancyRate: Float!
+  occupancyByLocation: [OccupancyGroup!]!
+  occupancyByType: [OccupancyGroup!]!
   totalRevenue: Float!
+  "Ingresos de reservas confirmadas según su fecha de inicio. from y to son fechas ISO opcionales; to no se incluye"
+  revenueByPeriod(period: RevenuePeriod = MONTH, from: String, to: String): [RevenueEntry!]!
   membershipsExpiringSoon: Int!
   topUsers: [String!]!
 }
 
+"Un horario de un espacio que se ocupó o se liberó"
+type SpaceAvailability {
+  spaceId: ID!
+  startTime: String!
+  endTime: String!
+  available: Boolean!
+}
+
 type Query {
-  spaces(type: String, minCapacity: Int): [Space!]!
+  spaces(type: SpaceType, minCapacity: Int): [Space!]!
   space(id: ID!): Space
   occupancyAnalytics: OccupancyAnalytics!
+}
+
+type Subscription {
+  "Avisa al crear o cancelar una reserva. Sin spaceId, avisa de todos los espacios"
+  spaceAvailabilityChanged(spaceId: ID): SpaceAvailability!
 }

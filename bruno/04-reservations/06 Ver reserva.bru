@@ -1,0 +1,25 @@
+meta {
+  name: Ver reserva
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/api/reservations/{{bookingId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{memberToken}}
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("no expone contraseñas", function () {
+    expect(JSON.stringify(res.getBody())).to.not.contain("password");
+  });
+}

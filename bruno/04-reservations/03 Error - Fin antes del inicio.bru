@@ -1,0 +1,33 @@
+meta {
+  name: Error - Fin antes del inicio
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/reservations
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{memberToken}}
+}
+
+body:json {
+  {
+    "spaceId": "{{spaceId}}",
+    "startTime": "{{endTime}}",
+    "endTime": "{{startTime}}"
+  }
+}
+
+tests {
+  test("responde 400", function () {
+    expect(res.getStatus()).to.equal(400);
+  });
+
+  test("devuelve un mensaje de error", function () {
+    expect(res.getBody().error).to.be.a("string");
+  });
+}

@@ -1,7 +1,5 @@
 import { Request, Response, NextFunction } from 'express'
-import jwt from 'jsonwebtoken'
-
-const JWT_SECRET = process.env.JWT_SECRET || 'secret123'
+import { verifyToken } from '../lib/jwt'
 
 export const authenticate = (req: Request, res: Response, next: NextFunction) => {
   const authHeader = req.headers.authorization
@@ -10,18 +8,20 @@ export const authenticate = (req: Request, res: Response, next: NextFunction) =>
     return res.status(401).json({ error: 'Token required' })
   }
 
-  const token = authHeader.split(' ')[1]
+  const user = verifyToken(authHeader.slice('Bearer '.length))
 
-  try {
-    const decoded = jwt.decode(token) as any
-
-    if (!decoded) {
-      return res.status(401).json({ error: 'Invalid token' })
-    }
-
-    req.user = decoded
-    next()
-  } catch (error) {
+  if (!user) {
     return res.status(401).json({ error: 'Invalid token' })
   }
+
+  req.user = user
+  next()
+}
+
+// Se usa siempre después de authenticate
+export const requireAdmin = (req: Request, res: Response, next: NextFunction) => {
+  if (req.user?.role !== 'ADMIN') {
+    return res.status(403).json({ error: 'Admin role required' })
+  }
+  next()
 }

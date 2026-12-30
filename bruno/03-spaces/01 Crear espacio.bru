@@ -1,0 +1,39 @@
+meta {
+  name: Crear espacio
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/spaces
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:json {
+  {
+    "name": "Sala Bruno",
+    "type": "PRIVATE_ROOM",
+    "capacity": 4,
+    "pricePerHour": 20,
+    "location": "Centro"
+  }
+}
+
+script:post-response {
+  bru.setVar("spaceId", res.getBody().id);
+}
+
+tests {
+  test("responde 201", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+
+  test("queda activo", function () {
+    expect(res.getBody().isActive).to.equal(true);
+  });
+}

@@ -1,0 +1,30 @@
+meta {
+  name: Listar reservas
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/reservations
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{memberToken}}
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("solo trae las propias", function () {
+    const owners = res.getBody().map((b) => b.userId);
+    expect(owners).to.eql([bru.getVar("memberId")]);
+  });
+
+  test("no expone contraseñas", function () {
+    expect(JSON.stringify(res.getBody())).to.not.contain("password");
+  });
+}

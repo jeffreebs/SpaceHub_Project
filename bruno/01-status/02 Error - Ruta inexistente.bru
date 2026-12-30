@@ -1,0 +1,21 @@
+meta {
+  name: Error - Ruta inexistente
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/no-existe
+  body: none
+  auth: none
+}
+
+tests {
+  test("responde 404", function () {
+    expect(res.getStatus()).to.equal(404);
+  });
+
+  test("devuelve un mensaje de error", function () {
+    expect(res.getBody().error).to.be.a("string");
+  });
+}

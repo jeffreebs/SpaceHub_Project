@@ -1,0 +1,34 @@
+meta {
+  name: Error - Crear espacio sin sede
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/spaces
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:json {
+  {
+    "name": "Sala Bruno",
+    "type": "PRIVATE_ROOM",
+    "capacity": 4,
+    "pricePerHour": 20
+  }
+}
+
+tests {
+  test("responde 400", function () {
+    expect(res.getStatus()).to.equal(400);
+  });
+
+  test("devuelve un mensaje de error", function () {
+    expect(res.getBody().error).to.be.a("string");
+  });
+}

@@ -1,0 +1,30 @@
+meta {
+  name: Consultar un espacio
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/graphql
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "query": "query ($id: ID!) { space(id: $id) { id name } }",
+    "variables": {
+      "id": "{{spaceId}}"
+    }
+  }
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("es el espacio pedido", function () {
+    expect(res.getBody().data.space.id).to.equal(String(bru.getVar("spaceId")));
+  });
+}

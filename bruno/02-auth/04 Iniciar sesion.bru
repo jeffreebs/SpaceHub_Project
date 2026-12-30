@@ -1,0 +1,28 @@
+meta {
+  name: Iniciar sesion
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{memberEmail}}",
+    "password": "password123"
+  }
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("devuelve un token", function () {
+    expect(res.getBody().token).to.be.a("string");
+  });
+}

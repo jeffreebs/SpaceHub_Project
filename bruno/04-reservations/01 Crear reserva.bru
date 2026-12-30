@@ -1,0 +1,44 @@
+meta {
+  name: Crear reserva
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/reservations
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{memberToken}}
+}
+
+body:json {
+  {
+    "spaceId": "{{spaceId}}",
+    "startTime": "{{startTime}}",
+    "endTime": "{{endTime}}"
+  }
+}
+
+script:pre-request {
+  // Dos horas, dentro de 7 días
+  const start = Date.now() + 7 * 24 * 60 * 60 * 1000;
+  bru.setVar("startTime", new Date(start).toISOString());
+  bru.setVar("endTime", new Date(start + 2 * 60 * 60 * 1000).toISOString());
+}
+
+script:post-response {
+  bru.setVar("bookingId", res.getBody().id);
+}
+
+tests {
+  test("responde 201", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+
+  test("2 horas a 20 cuestan 40", function () {
+    expect(Number(res.getBody().totalPrice)).to.equal(40);
+  });
+}

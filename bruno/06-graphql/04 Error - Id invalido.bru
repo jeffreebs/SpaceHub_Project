@@ -1,0 +1,27 @@
+meta {
+  name: Error - Id invalido
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/graphql
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "query": "{ space(id: \"abc\") { id } }"
+  }
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("informa el error", function () {
+    expect(res.getBody().errors[0].message).to.be.a("string");
+  });
+}

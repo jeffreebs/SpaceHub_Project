@@ -1,0 +1,30 @@
+meta {
+  name: Listar membresias
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/memberships
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("el usuario nuevo tiene membresía BASIC", function () {
+    const mine = res.getBody().find((m) => m.userId === bru.getVar("memberId"));
+    expect(mine.plan).to.equal("BASIC");
+  });
+
+  test("no expone contraseñas", function () {
+    expect(JSON.stringify(res.getBody())).to.not.contain("password");
+  });
+}

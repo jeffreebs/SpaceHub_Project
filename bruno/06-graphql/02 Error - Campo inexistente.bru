@@ -1,0 +1,27 @@
+meta {
+  name: Error - Campo inexistente
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/graphql
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "query": "{ spaces { password } }"
+  }
+}
+
+tests {
+  test("responde 400", function () {
+    expect(res.getStatus()).to.equal(400);
+  });
+
+  test("informa el error", function () {
+    expect(res.getBody().errors[0].message).to.be.a("string");
+  });
+}

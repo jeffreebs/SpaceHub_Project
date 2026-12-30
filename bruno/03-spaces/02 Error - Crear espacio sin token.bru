@@ -1,0 +1,31 @@
+meta {
+  name: Error - Crear espacio sin token
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/spaces
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "Sala Bruno",
+    "type": "PRIVATE_ROOM",
+    "capacity": 4,
+    "pricePerHour": 20,
+    "location": "Centro"
+  }
+}
+
+tests {
+  test("responde 401", function () {
+    expect(res.getStatus()).to.equal(401);
+  });
+
+  test("devuelve un mensaje de error", function () {
+    expect(res.getBody().error).to.be.a("string");
+  });
+}
