@@ -1,44 +1,29 @@
 import { Router } from 'express'
 import { MembershipPlan } from '@prisma/client'
 import { z } from 'zod'
-import prisma from '../lib/prisma'
-import { newMembershipPeriod } from '../lib/membership'
-import { idSchema, publicUser } from '../lib/validation'
+import { idSchema } from '../lib/validation'
 import { authenticate, requireAdmin } from '../middleware/auth.middleware'
 import { asyncHandler } from '../middleware/error.middleware'
+import { changePlan, listActiveMemberships, renewMembership } from '../services/memberships.service'
 
 const router = Router()
 
-const updateSchema = z.object({ plan: z.enum(MembershipPlan) })
+const changePlanSchema = z.object({ plan: z.enum(MembershipPlan) })
 
 router.use(authenticate, requireAdmin)
 
 router.get('/', asyncHandler(async (req, res) => {
-  const memberships = await prisma.membership.findMany({
-    include: { user: { select: publicUser } },
-    orderBy: { endDate: 'asc' }
-  })
-  res.json(memberships)
+  res.json(await listActiveMemberships())
 }))
 
-// Asigna el plan y empieza un período nuevo. Si el usuario no tenía membresía, la crea.
 router.patch('/:userId', asyncHandler(async (req, res) => {
   const userId = idSchema.parse(req.params.userId)
-  const { plan } = updateSchema.parse(req.body)
+  const { plan } = changePlanSchema.parse(req.body)
+  res.json(await changePlan(userId, plan))
+}))
 
-  const user = await prisma.user.findUnique({ where: { id: userId } })
-  if (!user) {
-    return res.status(404).json({ error: 'User not found' })
-  }
-
-  const period = newMembershipPeriod()
-
-  const membership = await prisma.membership.upsert({
-    where: { userId },
-    update: { plan, ...period },
-    create: { userId, plan, ...period }
-  })
-  res.json(membership)
+router.post('/:userId/renew', asyncHandler(async (req, res) => {
+  res.json(await renewMembership(idSchema.parse(req.params.userId)))
 }))
 
 export default router
