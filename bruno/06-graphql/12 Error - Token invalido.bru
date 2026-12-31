@@ -1,0 +1,35 @@
+meta {
+  name: Error - Token invalido
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{baseUrl}}/api/graphql
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{invalidToken}}
+}
+
+body:json {
+  {
+    "query": "{ spaces { id } }"
+  }
+}
+
+script:pre-request {
+  bru.setVar("invalidToken", bru.getVar("memberToken") + "x");
+}
+
+tests {
+  test("responde 401", function () {
+    expect(res.getStatus()).to.equal(401);
+  });
+
+  test("informa UNAUTHENTICATED", function () {
+    expect(res.getBody().errors[0].extensions.code).to.equal("UNAUTHENTICATED");
+  });
+}

@@ -1,0 +1,27 @@
+meta {
+  name: Consultar espacios
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/graphql
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "query": "{ spaces(type: PRIVATE_ROOM, minCapacity: 2) { id name location pricePerHour bookings { id } } }"
+  }
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("oculta las reservas a un anónimo", function () {
+    for (const s of res.getBody().data.spaces) expect(s.bookings).to.equal(null);
+  });
+}

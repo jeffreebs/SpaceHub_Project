@@ -1,0 +1,21 @@
+meta {
+  name: Ver espacio
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/api/spaces/{{spaceId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("es el espacio pedido", function () {
+    expect(res.getBody().id).to.equal(bru.getVar("spaceId"));
+  });
+}

@@ -1,21 +1,18 @@
+import { env } from './config/env'
 import express from 'express'
 import cors from 'cors'
-import fs from 'fs'
-import path from 'path'
-import jwt from 'jsonwebtoken'
-import { buildSchema } from 'graphql'
-import { graphqlHTTP } from 'express-graphql'
+import { createServer } from 'http'
+import swaggerUi from 'swagger-ui-express'
 import authRoutes from './routes/auth.routes'
 import spacesRoutes from './routes/spaces.routes'
 import reservationsRoutes from './routes/reservations.routes'
 import membershipsRoutes from './routes/memberships.routes'
-import { rootValue } from './graphql/resolvers'
-
-const typeDefs = fs.readFileSync(path.join(__dirname, 'graphql', 'schema.graphql'), 'utf8')
-const schema = buildSchema(typeDefs)
+import { openapi } from './docs/openapi'
+import { GRAPHQL_PATH, mountGraphQL, mountSubscriptions } from './graphql/server'
+import { errorHandler, notFoundHandler } from './middleware/error.middleware'
 
 const app = express()
-const PORT = process.env.PORT || 3000
+const PORT = env.PORT
 
 app.use(cors())
 app.use(express.json())
@@ -25,25 +22,23 @@ app.get('/', (req, res) => {
   res.json({ status: 'ok', message: 'SpaceHub API is running' })
 })
 
+app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openapi))
 app.use('/api/auth', authRoutes)
 app.use('/api/spaces', spacesRoutes)
 app.use('/api/reservations', reservationsRoutes)
 app.use('/api/memberships', membershipsRoutes)
+mountGraphQL(app)
 
-app.use('/api/graphql', graphqlHTTP((req) => {
-  const token = (req.headers.authorization || '').replace('Bearer ', '')
-  const user = token ? jwt.decode(token) : null
-  return {
-    schema,
-    rootValue,
-    graphiql: { headerEditorEnabled: true },
-    context: { user }
-  }
-}))
+app.use(notFoundHandler)
+app.use(errorHandler)
 
-app.listen(PORT, () => {
+const server = createServer(app)
+mountSubscriptions(server)
+
+server.listen(PORT, () => {
   console.log(`SpaceHub API running on port ${PORT}`)
-  console.log(`GraphQL playground: http://localhost:${PORT}/api/graphql`)
+  console.log(`API docs: http://localhost:${PORT}/api/docs`)
+  console.log(`GraphQL playground: http://localhost:${PORT}${GRAPHQL_PATH}`)
 })
 
 export default app

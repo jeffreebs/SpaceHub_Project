@@ -1,0 +1,32 @@
+meta {
+  name: Editar espacio
+  type: http
+  seq: 9
+}
+
+put {
+  url: {{baseUrl}}/api/spaces/{{spaceId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:json {
+  {
+    "capacity": 6
+  }
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("cambia solo la capacidad", function () {
+    expect(res.getBody().capacity).to.equal(6);
+    expect(res.getBody().name).to.equal("Sala Bruno");
+  });
+}

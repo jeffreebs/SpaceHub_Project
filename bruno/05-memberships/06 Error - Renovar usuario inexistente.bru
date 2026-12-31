@@ -1,0 +1,25 @@
+meta {
+  name: Error - Renovar usuario inexistente
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/memberships/2147483647/renew
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+tests {
+  test("responde 404", function () {
+    expect(res.getStatus()).to.equal(404);
+  });
+
+  test("devuelve un mensaje de error", function () {
+    expect(res.getBody().error).to.be.a("string");
+  });
+}

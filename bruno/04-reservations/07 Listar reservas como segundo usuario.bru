@@ -1,0 +1,25 @@
+meta {
+  name: Listar reservas como segundo usuario
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/api/reservations
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{otherToken}}
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("no ve reservas ajenas", function () {
+    expect(res.getBody()).to.eql([]);
+  });
+}

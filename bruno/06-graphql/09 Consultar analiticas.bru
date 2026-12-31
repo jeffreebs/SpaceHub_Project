@@ -1,0 +1,42 @@
+meta {
+  name: Consultar analiticas
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/api/graphql
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:json {
+  {
+    "query": "query ($from: String, $to: String) { occupancyAnalytics(from: $from, to: $to) { from to totalSpaces occupiedHours availableHours occupancyRate occupancyByLocation { name occupancyRate } occupancyByType { name occupancyRate } totalRevenue revenueByPeriod(period: MONTH) { periodStart revenue } membershipsExpiringSoon { user { id name email } plan endDate } topUsers { user { id name email } bookingCount } } }",
+    "variables": {
+      "from": "{{startTime}}",
+      "to": "{{endTime}}"
+    }
+  }
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("mide las horas reservadas del rango", function () {
+    expect(res.getBody().data.occupancyAnalytics.occupiedHours).to.be.at.least(2);
+  });
+
+  test("identifica a los usuarios con más reservas", function () {
+    for (const { user, bookingCount } of res.getBody().data.occupancyAnalytics.topUsers) {
+      expect(user.email).to.contain("@");
+      expect(bookingCount).to.be.above(0);
+    }
+  });
+}

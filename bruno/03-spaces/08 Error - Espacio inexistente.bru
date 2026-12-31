@@ -1,0 +1,21 @@
+meta {
+  name: Error - Espacio inexistente
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/api/spaces/2147483647
+  body: none
+  auth: none
+}
+
+tests {
+  test("responde 404", function () {
+    expect(res.getStatus()).to.equal(404);
+  });
+
+  test("devuelve un mensaje de error", function () {
+    expect(res.getBody().error).to.be.a("string");
+  });
+}

@@ -1,0 +1,29 @@
+meta {
+  name: Ver reserva ajena como admin
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{baseUrl}}/api/reservations/{{bookingId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("es la reserva pedida", function () {
+    expect(res.getBody().id).to.equal(bru.getVar("bookingId"));
+  });
+
+  test("no expone contraseñas", function () {
+    expect(JSON.stringify(res.getBody())).to.not.contain("password");
+  });
+}

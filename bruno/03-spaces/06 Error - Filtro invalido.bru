@@ -1,0 +1,25 @@
+meta {
+  name: Error - Filtro invalido
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/api/spaces?type=OTRO
+  body: none
+  auth: none
+}
+
+params:query {
+  type: OTRO
+}
+
+tests {
+  test("responde 400", function () {
+    expect(res.getStatus()).to.equal(400);
+  });
+
+  test("devuelve un mensaje de error", function () {
+    expect(res.getBody().error).to.be.a("string");
+  });
+}

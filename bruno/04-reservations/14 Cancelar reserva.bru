@@ -1,0 +1,25 @@
+meta {
+  name: Cancelar reserva
+  type: http
+  seq: 14
+}
+
+patch {
+  url: {{baseUrl}}/api/reservations/{{bookingId}}/cancel
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{memberToken}}
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("queda cancelada", function () {
+    expect(res.getBody().status).to.equal("CANCELLED");
+  });
+}

@@ -1,74 +1,39 @@
 import { Router } from 'express'
-import prisma from '../lib/prisma'
-import { authenticate } from '../middleware/auth.middleware'
+import { idSchema } from '../lib/validation'
+import { authenticate, requireAdmin } from '../middleware/auth.middleware'
+import { asyncHandler } from '../middleware/error.middleware'
+import {
+  createSpace,
+  createSpaceSchema,
+  getActiveSpace,
+  listSpaces,
+  spaceFiltersSchema,
+  updateSpace,
+  updateSpaceSchema
+} from '../services/spaces.service'
 
 const router = Router()
 
-router.get('/', async (req, res) => {
-  const { type, minCapacity } = req.query
+router.get('/', asyncHandler(async (req, res) => {
+  res.json(await listSpaces(spaceFiltersSchema.parse(req.query)))
+}))
 
-  const filters: any = {}
+router.get('/:id', asyncHandler(async (req, res) => {
+  res.json(await getActiveSpace(idSchema.parse(req.params.id)))
+}))
 
-  if (type) {
-    filters.type = type as string
-  }
+router.post('/', authenticate, requireAdmin, asyncHandler(async (req, res) => {
+  res.status(201).json(await createSpace(createSpaceSchema.parse(req.body)))
+}))
 
-  // TODO: filter by minCapacity
-  // TODO: filter by availability on date
+router.put('/:id', authenticate, requireAdmin, asyncHandler(async (req, res) => {
+  const id = idSchema.parse(req.params.id)
+  res.json(await updateSpace(id, updateSpaceSchema.parse(req.body)))
+}))
 
-  try {
-    const spaces = await prisma.space.findMany({ where: filters })
-    res.json(spaces)
-  } catch (error: any) {
-    res.status(500).json({ error: error.message })
-  }
-})
-
-router.get('/:id', async (req, res) => {
-  const { id } = req.params
-
-  try {
-    const space = await prisma.space.findUnique({
-      where: { id: parseInt(id) }
-    })
-
-    if (!space) {
-      return res.status(404).json({ error: 'Space not found' })
-    }
-
-    res.json(space)
-  } catch (error: any) {
-    res.status(500).json({ error: error.message })
-  }
-})
-
-router.post('/', async (req, res) => {
-  const { name, type, capacity, pricePerHour } = req.body
-
-  try {
-    const space = await prisma.space.create({
-      data: { name, type, capacity, pricePerHour, isActive: true }
-    })
-    res.status(201).json(space)
-  } catch (error: any) {
-    res.status(500).json({ error: error.message })
-  }
-})
-
-router.put('/:id', authenticate, async (req, res) => {
-  // TODO: implement space update
-  res.status(501).json({ message: 'Not implemented' })
-})
-
-router.delete('/:id', authenticate, async (req, res) => {
-  const { id } = req.params
-
-  try {
-    await prisma.space.delete({ where: { id: parseInt(id) } })
-    res.json({ message: 'Space deleted' })
-  } catch (error: any) {
-    res.status(500).json({ error: error.message })
-  }
-})
+router.delete('/:id', authenticate, requireAdmin, asyncHandler(async (req, res) => {
+  await updateSpace(idSchema.parse(req.params.id), { isActive: false })
+  res.json({ message: 'Space deactivated' })
+}))
 
 export default router

@@ -1,0 +1,27 @@
+meta {
+  name: Error - Analiticas sin token
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/api/graphql
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "query": "{ occupancyAnalytics { totalSpaces } }"
+  }
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("informa UNAUTHENTICATED", function () {
+    expect(res.getBody().errors[0].extensions.code).to.equal("UNAUTHENTICATED");
+  });
+}

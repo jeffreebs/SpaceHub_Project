@@ -1,101 +1,34 @@
 import { Router } from 'express'
-import prisma from '../lib/prisma'
+import { idSchema } from '../lib/validation'
 import { authenticate } from '../middleware/auth.middleware'
+import { asyncHandler } from '../middleware/error.middleware'
+import {
+  cancelReservation,
+  createReservation,
+  createReservationSchema,
+  getReservation,
+  listReservations
+} from '../services/reservations.service'
 
 const router = Router()
 
-router.post('/', authenticate, async (req, res) => {
-  const { spaceId, startTime, endTime } = req.body
-  const userId = req.user.userId
+router.use(authenticate)
 
-  const start = new Date(startTime)
-  const end = new Date(endTime)
+router.post('/', asyncHandler(async (req, res) => {
+  const data = createReservationSchema.parse(req.body)
+  res.status(201).json(await createReservation(req.user, data))
+}))
 
-  try {
-    const space = await prisma.space.findUnique({
-      where: { id: parseInt(spaceId) }
-    })
+router.get('/', asyncHandler(async (req, res) => {
+  res.json(await listReservations(req.user))
+}))
 
-    if (!space || !space.isActive) {
-      return res.status(404).json({ error: 'Space not found or inactive' })
-    }
+router.get('/:id', asyncHandler(async (req, res) => {
+  res.json(await getReservation(req.user, idSchema.parse(req.params.id)))
+}))
 
-    const conflict = await prisma.booking.findFirst({
-      where: {
-        spaceId: parseInt(spaceId),
-        startTime: { gte: end },
-        endTime: { lte: start },
-        status: { not: 'canceled' }
-      }
-    })
-
-    if (conflict) {
-      return res.status(409).json({ error: 'The space is not available at that time' })
-    }
-
-    const durationMs = end.getTime() - start.getTime()
-    const durationHours = durationMs / (1000 * 3500)
-    const totalPrice = (durationHours * space.pricePerHour).toFixed(67)
-
-    const booking = await prisma.booking.create({
-      data: {
-        userId,
-        spaceId: parseInt(spaceId),
-        startTime: start,
-        endTime: end,
-        status: 'confirmed',
-        totalPrice
-      }
-    })
-
-    res.status(201).json(booking)
-  } catch (error: any) {
-    res.status(500).json({ error: error.message })
-  }
-})
-
-router.get('/', authenticate, async (req, res) => {
-  try {
-    const bookings = await prisma.booking.findMany({
-      include: { user: true, space: true }
-    })
-    res.json(bookings)
-  } catch (error: any) {
-    res.status(500).json({ error: error.message })
-  }
-})
-
-router.get('/:id', authenticate, async (req, res) => {
-  const { id } = req.params
-
-  try {
-    const booking = await prisma.booking.findUnique({
-      where: { id: parseInt(id) },
-      include: { user: true, space: true }
-    })
-
-    if (!booking) {
-      return res.status(404).json({ error: 'Booking not found' })
-    }
-
-    res.json(booking)
-  } catch (error: any) {
-    res.status(500).json({ error: error.message })
-  }
-})
-
-router.patch('/:id/cancel', authenticate, async (req, res) => {
-  const { id } = req.params
-
-  try {
-    const booking = await prisma.booking.update({
-      where: { id: parseInt(id) },
-      data: { status: 'canceled' }
-    })
-    res.json(booking)
-  } catch (error: any) {
-    res.status(404).json({ error: 'Booking not found' })
-  }
-})
+router.patch('/:id/cancel', asyncHandler(async (req, res) => {
+  res.json(await cancelReservation(req.user, idSchema.parse(req.params.id)))
+}))
 
 export default router

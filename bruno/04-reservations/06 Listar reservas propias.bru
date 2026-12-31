@@ -1,0 +1,30 @@
+meta {
+  name: Listar reservas propias
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/api/reservations
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{memberToken}}
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("solo trae las propias", function () {
+    const ids = res.getBody().map((b) => b.id);
+    expect(ids).to.eql([bru.getVar("bookingId"), bru.getVar("nextBookingId")]);
+  });
+
+  test("no expone contraseñas", function () {
+    expect(JSON.stringify(res.getBody())).to.not.contain("password");
+  });
+}

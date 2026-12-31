@@ -1,0 +1,36 @@
+meta {
+  name: Cambiar plan
+  type: http
+  seq: 3
+}
+
+patch {
+  url: {{baseUrl}}/api/memberships/{{memberId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+body:json {
+  {
+    "plan": "PRO"
+  }
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("el plan es PRO", function () {
+    expect(res.getBody().plan).to.equal("PRO");
+  });
+
+  test("no cambia las fechas", function () {
+    expect(res.getBody().startDate).to.equal(bru.getVar("membershipStart"));
+    expect(res.getBody().endDate).to.equal(bru.getVar("membershipEnd"));
+  });
+}

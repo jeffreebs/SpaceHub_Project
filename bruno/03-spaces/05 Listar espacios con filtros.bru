@@ -1,0 +1,28 @@
+meta {
+  name: Listar espacios con filtros
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/spaces?type=PRIVATE_ROOM&minCapacity=4&location=Centro
+  body: none
+  auth: none
+}
+
+params:query {
+  type: PRIVATE_ROOM
+  minCapacity: 4
+  location: Centro
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("incluye el espacio creado", function () {
+    const ids = res.getBody().map((s) => s.id);
+    expect(ids).to.include(bru.getVar("spaceId"));
+  });
+}

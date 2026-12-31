@@ -1,16 +1,29 @@
 import { Router } from 'express'
-import { authenticate } from '../middleware/auth.middleware'
+import { MembershipPlan } from '@prisma/client'
+import { z } from 'zod'
+import { idSchema } from '../lib/validation'
+import { authenticate, requireAdmin } from '../middleware/auth.middleware'
+import { asyncHandler } from '../middleware/error.middleware'
+import { changePlan, listActiveMemberships, renewMembership } from '../services/memberships.service'
 
 const router = Router()
 
-router.get('/', authenticate, async (req, res) => {
-  // TODO: query active memberships
-  res.json([])
-})
+const changePlanSchema = z.object({ plan: z.enum(MembershipPlan) })
 
-router.patch('/:userId', authenticate, async (req, res) => {
-  // TODO: update membership plan
-  res.status(501).json({ message: 'Not implemented' })
-})
+router.use(authenticate, requireAdmin)
+
+router.get('/', asyncHandler(async (req, res) => {
+  res.json(await listActiveMemberships())
+}))
+
+router.patch('/:userId', asyncHandler(async (req, res) => {
+  const userId = idSchema.parse(req.params.userId)
+  const { plan } = changePlanSchema.parse(req.body)
+  res.json(await changePlan(userId, plan))
+}))
+
+router.post('/:userId/renew', asyncHandler(async (req, res) => {
+  res.json(await renewMembership(idSchema.parse(req.params.userId)))
+}))
 
 export default router

@@ -1,0 +1,21 @@
+meta {
+  name: Estado del servidor
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/
+  body: none
+  auth: none
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("informa ok", function () {
+    expect(res.getBody().status).to.equal("ok");
+  });
+}

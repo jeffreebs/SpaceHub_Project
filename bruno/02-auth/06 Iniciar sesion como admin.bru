@@ -1,0 +1,32 @@
+meta {
+  name: Iniciar sesion como admin
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{adminEmail}}",
+    "password": "{{adminPassword}}"
+  }
+}
+
+script:post-response {
+  bru.setVar("adminToken", res.getBody().token);
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("el rol es ADMIN (si falla, correr npm run seed)", function () {
+    expect(res.getBody().user.role).to.equal("ADMIN");
+  });
+}
