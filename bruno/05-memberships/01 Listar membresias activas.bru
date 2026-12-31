@@ -1,0 +1,45 @@
+meta {
+  name: Listar membresias activas
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/memberships
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+script:post-response {
+  const mine = res.getBody().find((m) => m.userId === bru.getVar("memberId"));
+  bru.setVar("membershipStart", mine.startDate);
+  bru.setVar("membershipEnd", mine.endDate);
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("todas están vigentes", function () {
+    const now = Date.now();
+    expect(res.getBody()).to.not.be.empty;
+    for (const m of res.getBody()) {
+      expect(new Date(m.startDate).getTime()).to.be.at.most(now);
+      expect(new Date(m.endDate).getTime()).to.be.above(now);
+    }
+  });
+
+  test("el usuario nuevo tiene membresía BASIC", function () {
+    const mine = res.getBody().find((m) => m.userId === bru.getVar("memberId"));
+    expect(mine.plan).to.equal("BASIC");
+  });
+
+  test("no expone contraseñas", function () {
+    expect(JSON.stringify(res.getBody())).to.not.contain("password");
+  });
+}

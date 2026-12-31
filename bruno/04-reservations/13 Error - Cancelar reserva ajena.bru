@@ -1,7 +1,7 @@
 meta {
-  name: Error - Cancelar dos veces
+  name: Error - Cancelar reserva ajena
   type: http
-  seq: 9
+  seq: 13
 }
 
 patch {
@@ -11,12 +11,12 @@ patch {
 }
 
 auth:bearer {
-  token: {{memberToken}}
+  token: {{otherToken}}
 }
 
 tests {
-  test("responde 409", function () {
-    expect(res.getStatus()).to.equal(409);
+  test("responde 404", function () {
+    expect(res.getStatus()).to.equal(404);
   });
 
   test("devuelve un mensaje de error", function () {

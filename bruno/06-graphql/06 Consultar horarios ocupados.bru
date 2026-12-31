@@ -1,0 +1,42 @@
+meta {
+  name: Consultar horarios ocupados
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/graphql
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{otherToken}}
+}
+
+body:json {
+  {
+    "query": "query ($id: ID, $start: String!, $end: String!) { occupiedSlots(spaceId: $id, startTime: $start, endTime: $end) { spaceId startTime endTime } }",
+    "variables": {
+      "id": "{{spaceId}}",
+      "start": "{{startTime}}",
+      "end": "{{nextEndTime}}"
+    }
+  }
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("trae el horario sin datos personales", function () {
+    expect(res.getBody().data.occupiedSlots).to.eql([
+      {
+        spaceId: String(bru.getVar("spaceId")),
+        startTime: bru.getVar("startTime"),
+        endTime: bru.getVar("endTime")
+      }
+    ]);
+  });
+}

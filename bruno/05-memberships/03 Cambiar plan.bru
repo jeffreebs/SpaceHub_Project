@@ -28,4 +28,9 @@ tests {
   test("el plan es PRO", function () {
     expect(res.getBody().plan).to.equal("PRO");
   });
+
+  test("no cambia las fechas", function () {
+    expect(res.getBody().startDate).to.equal(bru.getVar("membershipStart"));
+    expect(res.getBody().endDate).to.equal(bru.getVar("membershipEnd"));
+  });
 }

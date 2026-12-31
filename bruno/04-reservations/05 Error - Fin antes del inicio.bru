@@ -1,7 +1,7 @@
 meta {
-  name: Error - Horario ocupado
+  name: Error - Fin antes del inicio
   type: http
-  seq: 2
+  seq: 5
 }
 
 post {
@@ -17,14 +17,14 @@ auth:bearer {
 body:json {
   {
     "spaceId": "{{spaceId}}",
-    "startTime": "{{startTime}}",
-    "endTime": "{{endTime}}"
+    "startTime": "{{endTime}}",
+    "endTime": "{{startTime}}"
   }
 }
 
 tests {
-  test("responde 409", function () {
-    expect(res.getStatus()).to.equal(409);
+  test("responde 400", function () {
+    expect(res.getStatus()).to.equal(400);
   });
 
   test("devuelve un mensaje de error", function () {

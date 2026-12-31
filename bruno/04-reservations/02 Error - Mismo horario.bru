@@ -1,0 +1,33 @@
+meta {
+  name: Error - Mismo horario
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/reservations
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{memberToken}}
+}
+
+body:json {
+  {
+    "spaceId": "{{spaceId}}",
+    "startTime": "{{startTime}}",
+    "endTime": "{{endTime}}"
+  }
+}
+
+tests {
+  test("responde 409", function () {
+    expect(res.getStatus()).to.equal(409);
+  });
+
+  test("informa que el horario no está disponible", function () {
+    expect(res.getBody().error).to.contain("not available");
+  });
+}

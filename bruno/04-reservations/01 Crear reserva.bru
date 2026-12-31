@@ -23,10 +23,13 @@ body:json {
 }
 
 script:pre-request {
-  // Dos horas, dentro de 7 días
-  const start = Date.now() + 7 * 24 * 60 * 60 * 1000;
-  bru.setVar("startTime", new Date(start).toISOString());
-  bru.setVar("endTime", new Date(start + 2 * 60 * 60 * 1000).toISOString());
+  const hour = 60 * 60 * 1000;
+  const start = Date.now() + 7 * 24 * hour;
+  const at = (hours) => new Date(start + hours * hour).toISOString();
+  bru.setVar("startTime", at(0));
+  bru.setVar("middleTime", at(1));
+  bru.setVar("endTime", at(2));
+  bru.setVar("nextEndTime", at(3));
 }
 
 script:post-response {
