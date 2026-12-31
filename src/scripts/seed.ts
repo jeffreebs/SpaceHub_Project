@@ -3,7 +3,6 @@ import { env } from '../config/env'
 import prisma from '../lib/prisma'
 import { newMembershipPeriod } from '../lib/membership'
 
-// Crea (o promueve) el primer administrador. Se puede correr varias veces.
 async function main() {
   const email = (process.env.ADMIN_EMAIL || 'admin@spacehub.com').trim().toLowerCase()
   const password = process.env.ADMIN_PASSWORD || 'admin12345'
