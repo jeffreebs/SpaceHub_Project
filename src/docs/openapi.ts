@@ -1,4 +1,3 @@
-// Especificación OpenAPI que se muestra en /api/docs
 const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` })
 const json = (schema: object) => ({ content: { 'application/json': { schema } } })
 const ok = (description: string, schema: object) => ({ description, ...json(schema) })
@@ -149,6 +148,7 @@ export const openapi = {
       patch: {
         tags: ['Reservations'],
         summary: 'Cancelar una reserva propia (o cualquiera si es admin)',
+        description: 'Da 409 si ya estaba cancelada o si ya empezó.',
         security: auth,
         responses: { 200: ok('Reserva cancelada', ref('Booking')), ...errors(400, 401, 404, 409) }
       }
@@ -156,7 +156,7 @@ export const openapi = {
     '/api/memberships': {
       get: {
         tags: ['Memberships'],
-        summary: 'Listar membresías (admin)',
+        summary: 'Listar membresías vigentes (admin)',
         security: auth,
         responses: { 200: ok('Membresías', list('MembershipDetail')), ...errors(401, 403) }
       }
@@ -165,10 +165,21 @@ export const openapi = {
       parameters: [idParam('userId')],
       patch: {
         tags: ['Memberships'],
-        summary: 'Cambiar el plan de un usuario y empezar un período nuevo (admin)',
+        summary: 'Cambiar el plan de un usuario sin modificar sus fechas (admin)',
         security: auth,
         requestBody: body('UpdateMembershipInput'),
         responses: { 200: ok('Membresía actualizada', ref('Membership')), ...errors(400, 401, 403, 404) }
+      }
+    },
+    '/api/memberships/{userId}/renew': {
+      parameters: [idParam('userId')],
+      post: {
+        tags: ['Memberships'],
+        summary: 'Renovar la membresía de un usuario (admin)',
+        description:
+          'Si está vigente, suma un período a la fecha de vencimiento. Si venció, empieza uno nuevo desde hoy. Mantiene el plan.',
+        security: auth,
+        responses: { 200: ok('Membresía renovada', ref('Membership')), ...errors(400, 401, 403, 404) }
       }
     },
     '/api/graphql': {
@@ -176,14 +187,15 @@ export const openapi = {
         tags: ['GraphQL'],
         summary: 'Consultas GraphQL',
         description:
-          'Consultas: spaces, space y occupancyAnalytics (admin). La suscripción ' +
+          'Consultas: spaces, space, occupiedSlots y occupancyAnalytics (admin). Los errores traen un código en ' +
+          'extensions.code: BAD_USER_INPUT, UNAUTHENTICATED, FORBIDDEN o INTERNAL_SERVER_ERROR. La suscripción ' +
           'spaceAvailabilityChanged usa WebSocket en esta misma ruta (protocolo graphql-transport-ws).',
         security: [{}, ...auth],
         requestBody: body('GraphQLInput'),
         responses: {
           200: ok('Resultado. Los errores de los resolvers vienen en "errors"', ref('GraphQLResponse')),
           400: ok('Consulta inválida', ref('GraphQLResponse')),
-          500: ok('Falló un campo obligatorio, por ejemplo por falta de permisos', ref('GraphQLResponse'))
+          401: ok('El token enviado no es válido o venció', ref('GraphQLResponse'))
         }
       }
     }
@@ -291,7 +303,14 @@ export const openapi = {
         type: 'object',
         properties: {
           data: { type: 'object', nullable: true },
-          errors: { type: 'array', items: { type: 'object', properties: { message: { type: 'string' } } } }
+          errors: { type: 'array', items: {
+              type: 'object',
+              properties: {
+                message: { type: 'string' },
+                extensions: { type: 'object', properties: { code: { type: 'string', example: 'FORBIDDEN' } } }
+              }
+            }
+          }
         }
       }
     }
