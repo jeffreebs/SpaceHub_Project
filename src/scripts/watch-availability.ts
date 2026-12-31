@@ -2,9 +2,6 @@ import { createClient } from 'graphql-ws'
 import WebSocket from 'ws'
 import { env } from '../config/env'
 
-// Muestra en la terminal los cambios de disponibilidad en tiempo real.
-// Uso: npm run watch:availability            (todos los espacios)
-//      npm run watch:availability -- 1       (solo el espacio 1)
 const spaceId = process.argv[2]
 
 const client = createClient({
@@ -22,7 +19,7 @@ const client = createClient({
 client.subscribe(
   {
     query: `subscription ($spaceId: ID) {
-      spaceAvailabilityChanged(spaceId: $spaceId) { spaceId startTime endTime available }
+      spaceAvailabilityChanged(spaceId: $spaceId) { spaceId available reason startTime endTime }
     }`,
     variables: { spaceId }
   },

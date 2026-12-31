@@ -34,12 +34,13 @@ type Space {
   bookings: [Booking!]
 }
 
-"Ocupación en este momento de un grupo de espacios activos"
+"Uso de un grupo de espacios activos en el rango consultado, sobre las 24 horas del día"
 type OccupancyGroup {
   "Nombre de la sede o tipo de espacio"
   name: String!
   totalSpaces: Int!
-  occupiedSpaces: Int!
+  occupiedHours: Float!
+  availableHours: Float!
   "Porcentaje de 0 a 100"
   occupancyRate: Float!
 }
@@ -57,33 +58,77 @@ type RevenueEntry {
   revenue: Float!
 }
 
+enum MembershipPlan {
+  BASIC
+  PRO
+  ENTERPRISE
+}
+
+type ExpiringMembership {
+  user: User!
+  plan: MembershipPlan!
+  endDate: String!
+}
+
+type TopUser {
+  user: User!
+  "Reservas no canceladas"
+  bookingCount: Int!
+}
+
 type OccupancyAnalytics {
+  from: String!
+  to: String!
   totalSpaces: Int!
+  occupiedHours: Float!
+  availableHours: Float!
+  "Porcentaje de horas reservadas sobre horas disponibles, de 0 a 100"
   occupancyRate: Float!
   occupancyByLocation: [OccupancyGroup!]!
   occupancyByType: [OccupancyGroup!]!
+  "Ingresos de todas las reservas confirmadas, sin importar el rango"
   totalRevenue: Float!
   "Ingresos de reservas confirmadas según su fecha de inicio. from y to son fechas ISO opcionales; to no se incluye"
-  revenueByPeriod(period: RevenuePeriod = MONTH, from: String, to: String): [RevenueEntry!]!
-  membershipsExpiringSoon: Int!
-  topUsers: [String!]!
+  revenueByPeriod(period: RevenuePeriod! = MONTH, from: String, to: String): [RevenueEntry!]!
+  "Membresías que vencen en los próximos 7 días"
+  membershipsExpiringSoon: [ExpiringMembership!]!
+  topUsers: [TopUser!]!
 }
 
-"Un horario de un espacio que se ocupó o se liberó"
-type SpaceAvailability {
+"Horario ocupado de un espacio, sin datos de quien reservó"
+type OccupiedSlot {
   spaceId: ID!
   startTime: String!
   endTime: String!
+}
+
+enum AvailabilityReason {
+  BOOKING_CREATED
+  BOOKING_CANCELLED
+  SPACE_ACTIVATED
+  SPACE_DEACTIVATED
+}
+
+"Cambio de disponibilidad. Sin startTime ni endTime, afecta al espacio completo"
+type SpaceAvailability {
+  spaceId: ID!
   available: Boolean!
+  reason: AvailabilityReason!
+  startTime: String
+  endTime: String
 }
 
 type Query {
-  spaces(type: SpaceType, minCapacity: Int): [Space!]!
+  "Espacios activos. Con startTime y endTime, solo los que están libres en ese horario"
+  spaces(type: SpaceType, minCapacity: Int, location: String, startTime: String, endTime: String): [Space!]
   space(id: ID!): Space
-  occupancyAnalytics: OccupancyAnalytics!
+  "Horarios ocupados que se cruzan con el rango. Sin spaceId, trae todos los espacios activos"
+  occupiedSlots(startTime: String!, endTime: String!, spaceId: ID): [OccupiedSlot!]
+  "Solo administradores. Por defecto mide la ocupación de los últimos 30 días"
+  occupancyAnalytics(from: String, to: String): OccupancyAnalytics
 }
 
 type Subscription {
-  "Avisa al crear o cancelar una reserva. Sin spaceId, avisa de todos los espacios"
+  "Avisa al crear o cancelar una reserva y al activar o desactivar un espacio. Sin spaceId, avisa de todos"
   spaceAvailabilityChanged(spaceId: ID): SpaceAvailability!
 }
