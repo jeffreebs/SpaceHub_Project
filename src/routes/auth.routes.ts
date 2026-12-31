@@ -11,7 +11,6 @@ import { asyncHandler } from '../middleware/error.middleware'
 
 const router = Router()
 
-// Frena los intentos de adivinar contraseñas
 router.use(
   rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -30,7 +29,6 @@ const registerSchema = z.object({
   password: z
     .string()
     .min(8)
-    // bcrypt ignora lo que pase de 72 bytes
     .refine((value) => Buffer.byteLength(value) <= 72, 'Password must be at most 72 bytes')
 })
 
@@ -51,7 +49,6 @@ router.post('/register', asyncHandler(async (req, res) => {
         email,
         password: await bcrypt.hash(password, 10),
         role: 'MEMBER',
-        // Todo usuario empieza con una membresía BASIC activa
         membership: { create: newMembershipPeriod() }
       }
     })
