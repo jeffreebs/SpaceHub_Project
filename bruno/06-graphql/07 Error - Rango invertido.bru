@@ -1,0 +1,32 @@
+meta {
+  name: Error - Rango invertido
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/graphql
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "query": "query ($id: ID, $start: String!, $end: String!) { occupiedSlots(spaceId: $id, startTime: $start, endTime: $end) { spaceId startTime endTime } }",
+    "variables": {
+      "id": "{{spaceId}}",
+      "start": "{{nextEndTime}}",
+      "end": "{{startTime}}"
+    }
+  }
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("informa BAD_USER_INPUT", function () {
+    expect(res.getBody().errors[0].extensions.code).to.equal("BAD_USER_INPUT");
+  });
+}

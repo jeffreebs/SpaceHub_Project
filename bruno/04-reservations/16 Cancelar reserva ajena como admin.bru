@@ -1,0 +1,25 @@
+meta {
+  name: Cancelar reserva ajena como admin
+  type: http
+  seq: 16
+}
+
+patch {
+  url: {{baseUrl}}/api/reservations/{{nextBookingId}}/cancel
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("queda cancelada", function () {
+    expect(res.getBody().status).to.equal("CANCELLED");
+  });
+}

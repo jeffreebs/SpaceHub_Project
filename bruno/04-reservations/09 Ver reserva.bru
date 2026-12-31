@@ -1,17 +1,17 @@
 meta {
-  name: Listar membresias
+  name: Ver reserva
   type: http
-  seq: 1
+  seq: 9
 }
 
 get {
-  url: {{baseUrl}}/api/memberships
+  url: {{baseUrl}}/api/reservations/{{bookingId}}
   body: none
   auth: bearer
 }
 
 auth:bearer {
-  token: {{adminToken}}
+  token: {{memberToken}}
 }
 
 tests {
@@ -19,9 +19,8 @@ tests {
     expect(res.getStatus()).to.equal(200);
   });
 
-  test("el usuario nuevo tiene membresía BASIC", function () {
-    const mine = res.getBody().find((m) => m.userId === bru.getVar("memberId"));
-    expect(mine.plan).to.equal("BASIC");
+  test("es la reserva pedida", function () {
+    expect(res.getBody().id).to.equal(bru.getVar("bookingId"));
   });
 
   test("no expone contraseñas", function () {

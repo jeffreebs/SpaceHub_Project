@@ -1,0 +1,27 @@
+meta {
+  name: Renovar membresia
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/memberships/{{memberId}}/renew
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{adminToken}}
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("extiende el vencimiento y mantiene el plan", function () {
+    const { endDate, plan } = res.getBody();
+    expect(new Date(endDate).getTime()).to.be.above(new Date(bru.getVar("membershipEnd")).getTime());
+    expect(plan).to.equal("PRO");
+  });
+}

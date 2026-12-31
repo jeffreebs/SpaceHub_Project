@@ -1,0 +1,35 @@
+meta {
+  name: Error - Analiticas sin ser admin
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/api/graphql
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{memberToken}}
+}
+
+body:json {
+  {
+    "query": "{ occupancyAnalytics { totalSpaces } }"
+  }
+}
+
+tests {
+  test("responde 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("informa FORBIDDEN", function () {
+    expect(res.getBody().errors[0].extensions.code).to.equal("FORBIDDEN");
+  });
+
+  test("no devuelve datos", function () {
+    expect(res.getBody().data.occupancyAnalytics).to.equal(null);
+  });
+}

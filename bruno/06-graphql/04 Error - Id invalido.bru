@@ -21,7 +21,7 @@ tests {
     expect(res.getStatus()).to.equal(200);
   });
 
-  test("informa el error", function () {
-    expect(res.getBody().errors[0].message).to.be.a("string");
+  test("informa BAD_USER_INPUT", function () {
+    expect(res.getBody().errors[0].extensions.code).to.equal("BAD_USER_INPUT");
   });
 }

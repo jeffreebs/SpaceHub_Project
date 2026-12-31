@@ -19,7 +19,6 @@ body:json {
 }
 
 script:pre-request {
-  // Email nuevo en cada corrida para poder repetir la colección
   bru.setVar("memberEmail", `ana${Date.now()}@example.com`);
 }
 

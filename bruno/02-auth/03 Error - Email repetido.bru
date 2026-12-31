@@ -1,5 +1,5 @@
 meta {
-  name: Error - Registro sin password
+  name: Error - Email repetido
   type: http
   seq: 3
 }
@@ -13,13 +13,14 @@ post {
 body:json {
   {
     "name": "Ana",
-    "email": "otra@example.com"
+    "email": "{{memberEmail}}",
+    "password": "password123"
   }
 }
 
 tests {
-  test("responde 400", function () {
-    expect(res.getStatus()).to.equal(400);
+  test("responde 409", function () {
+    expect(res.getStatus()).to.equal(409);
   });
 
   test("devuelve un mensaje de error", function () {

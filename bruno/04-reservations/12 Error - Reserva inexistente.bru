@@ -1,0 +1,25 @@
+meta {
+  name: Error - Reserva inexistente
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{baseUrl}}/api/reservations/2147483647
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{memberToken}}
+}
+
+tests {
+  test("responde 404", function () {
+    expect(res.getStatus()).to.equal(404);
+  });
+
+  test("devuelve un mensaje de error", function () {
+    expect(res.getBody().error).to.be.a("string");
+  });
+}
