@@ -1,19 +1,31 @@
-import { Booking } from '@prisma/client'
+import { Booking, Space } from '@prisma/client'
 import { PubSub } from 'graphql-subscriptions'
 
 export const SPACE_AVAILABILITY_CHANGED = 'SPACE_AVAILABILITY_CHANGED'
 
-// En memoria: alcanza para un solo proceso. Con varios servidores haría falta Redis o similar.
 export const pubsub = new PubSub()
 
-// Avisa que un horario se ocupó o se liberó. No incluye datos de quien reservó.
-export function publishAvailability(booking: Booking) {
+export function publishBookingChange(booking: Booking) {
+  const available = booking.status === 'CANCELLED'
   return pubsub.publish(SPACE_AVAILABILITY_CHANGED, {
     spaceAvailabilityChanged: {
       spaceId: booking.spaceId,
+      reason: available ? 'BOOKING_CANCELLED' : 'BOOKING_CREATED',
+      available,
       startTime: booking.startTime.toISOString(),
-      endTime: booking.endTime.toISOString(),
-      available: booking.status === 'CANCELLED'
+      endTime: booking.endTime.toISOString()
+    }
+  })
+}
+
+export function publishSpaceChange(space: Space) {
+  return pubsub.publish(SPACE_AVAILABILITY_CHANGED, {
+    spaceAvailabilityChanged: {
+      spaceId: space.id,
+      reason: space.isActive ? 'SPACE_ACTIVATED' : 'SPACE_DEACTIVATED',
+      available: space.isActive,
+      startTime: null,
+      endTime: null
     }
   })
 }

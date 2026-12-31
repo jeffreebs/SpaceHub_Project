@@ -3,6 +3,7 @@ import { Role } from '@prisma/client'
 import { z } from 'zod'
 import { env } from '../config/env'
 import { AuthUser } from '../types'
+import { AppError } from './errors'
 
 const payloadSchema = z.object({
   userId: z.number().int(),
@@ -17,8 +18,6 @@ export function signToken(user: AuthUser): string {
   })
 }
 
-// jwt.verify comprueba la firma y el vencimiento (jwt.decode solo lee el contenido).
-// Devuelve null si el token no es válido.
 export function verifyToken(token: string): AuthUser | null {
   try {
     const { userId, email, role } = payloadSchema.parse(
@@ -28,4 +27,16 @@ export function verifyToken(token: string): AuthUser | null {
   } catch {
     return null
   }
+}
+
+export function userFromHeader(header: unknown): AuthUser | null {
+  if (header === undefined || header === null) return null
+
+  const user =
+    typeof header === 'string' && header.startsWith('Bearer ')
+      ? verifyToken(header.slice('Bearer '.length))
+      : null
+
+  if (!user) throw new AppError('UNAUTHENTICATED', 'Invalid token')
+  return user
 }
