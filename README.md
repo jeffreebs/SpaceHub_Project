@@ -68,7 +68,14 @@ This creates the database if it doesn't exist. If your PostgreSQL user does not 
 psql -U <user> -c "CREATE DATABASE <database_name>;"
 ```
 
-> The second migration adds a required `location` to `Space`, so it fails on a database that already has spaces.
+The second migration keeps existing data: it converts roles, plans, statuses, space types and prices to the new column types, and sets `location` to `Sin asignar` on existing spaces, so update it afterwards. It stops without changing anything if it finds a value it cannot convert (for example, a space type other than individual desk, private room or enterprise suite) or active bookings that overlap. In that case fix the data, run `npx prisma migrate resolve --rolled-back 20261011005818_corregir_esquema` and deploy again. This query lists the overlapping bookings:
+
+```sql
+SELECT a.id, b.id FROM "Booking" a
+JOIN "Booking" b ON a."spaceId" = b."spaceId" AND a.id < b.id
+  AND a."startTime" < b."endTime" AND b."startTime" < a."endTime"
+WHERE a.status <> 'canceled' AND b.status <> 'canceled';
+```
 
 ### 4. Start the development server
 
@@ -135,16 +142,17 @@ Interactive OpenAPI documentation is available at `http://localhost:3000/api/doc
 | `GET` | `/api/reservations/:id` | Get a single booking | Member / Admin |
 | `PATCH` | `/api/reservations/:id/cancel` | Cancel a booking | Member / Admin |
 
-Members can only see and cancel their own bookings. Dates must be ISO 8601 with a time zone, e.g. `2027-01-15T10:00:00Z`.
+Members can only see and cancel their own bookings. A booking cannot be cancelled once it has started, not even by an admin, so past revenue does not change. Dates must be ISO 8601 with a time zone, e.g. `2027-01-15T10:00:00Z`.
 
 ### Memberships
 
 | Method | Path | Description | Auth required |
 |--------|------|-------------|---------------|
-| `GET` | `/api/memberships` | List all memberships | Admin |
+| `GET` | `/api/memberships` | List active memberships | Admin |
 | `PATCH` | `/api/memberships/:userId` | Update a user's membership plan | Admin |
+| `POST` | `/api/memberships/:userId/renew` | Renew a user's membership | Admin |
 
-Updating a plan (`BASIC`, `PRO`, `ENTERPRISE`) starts a new period of `MEMBERSHIP_DURATION_DAYS` days (30 by default).
+Updating a plan (`BASIC`, `PRO`, `ENTERPRISE`) does not change its dates. Renewing adds `MEMBERSHIP_DURATION_DAYS` days (30 by default) to an active membership, or starts a new period today if it already expired.
 
 > Requests to protected endpoints must include an `Authorization: Bearer <token>` header.
 
@@ -190,30 +198,50 @@ The token must be sent in the `Authorization` header using the `Bearer` scheme. 
 
 A GraphQL endpoint is available at `/api/graphql` with an interactive GraphiQL playground.
 
-Supports queries for spaces, individual space details with bookings, and occupancy analytics. Spaces are public; their bookings and the occupancy analytics require an admin token in the `Authorization: Bearer <token>` header.
+| Query | Description | Auth required |
+|-------|-------------|---------------|
+| `spaces` | Active spaces, with the same filters as REST | No (bookings only for admins) |
+| `space` | A single space | No (bookings only for admins) |
+| `occupiedSlots` | Booked time slots in a range, without personal data | No |
+| `occupancyAnalytics` | Occupancy, revenue, expiring memberships and top users | Admin |
 
-`occupancyAnalytics` includes current occupancy (total, by location and by type) and confirmed revenue grouped by `DAY`, `WEEK`, `MONTH` or `YEAR`:
+`occupancyAnalytics` measures booked hours over available hours (24 hours a day) for active spaces between `from` and `to`. By default it covers the last 30 days:
 
 ```graphql
 {
-  occupancyAnalytics {
+  occupancyAnalytics(from: "2030-01-01T00:00:00Z", to: "2030-02-01T00:00:00Z") {
     occupancyRate
-    occupancyByLocation { name occupiedSpaces totalSpaces occupancyRate }
+    occupancyByLocation { name occupiedHours availableHours occupancyRate }
     occupancyByType { name occupancyRate }
-    revenueByPeriod(period: MONTH, from: "2030-01-01T00:00:00Z") { periodStart revenue }
+    revenueByPeriod(period: MONTH) { periodStart revenue }
+    membershipsExpiringSoon { user { name email } plan endDate }
+    topUsers { user { name email } bookingCount }
   }
 }
 ```
 
+### Errors
+
+Each error has a code in `extensions.code`: `BAD_USER_INPUT`, `UNAUTHENTICATED`, `FORBIDDEN` or `INTERNAL_SERVER_ERROR`. Requests without a token are anonymous, but an invalid or expired token is rejected with `401` (over WebSocket, the connection closes with code `4401`).
+
 ### Real-time availability
 
-Subscribe to know when a time slot is booked or released. It uses WebSocket (`graphql-transport-ws` protocol) at `ws://localhost:3000/api/graphql`. This version of the GraphiQL playground does not support subscriptions, so use any `graphql-ws` client:
+Load the current state with `occupiedSlots`, then subscribe to know when a slot is booked or released, or when a space is activated or deactivated. In the last two cases `startTime` and `endTime` are `null` because the change affects the whole space.
 
 ```graphql
+query {
+  occupiedSlots(spaceId: 1, startTime: "2030-01-15T00:00:00Z", endTime: "2030-01-16T00:00:00Z") {
+    startTime
+    endTime
+  }
+}
+
 subscription {
-  spaceAvailabilityChanged(spaceId: 1) { spaceId startTime endTime available }
+  spaceAvailabilityChanged(spaceId: 1) { spaceId available reason startTime endTime }
 }
 ```
+
+It uses WebSocket (`graphql-transport-ws` protocol) at `ws://localhost:3000/api/graphql`. This version of the GraphiQL playground does not support subscriptions, so use any `graphql-ws` client.
 
 To try it, run this in a second terminal and then create or cancel a booking (the space ID is optional):
 
@@ -231,7 +259,7 @@ The `bruno/` folder has successful and failing requests for every endpoint. With
 npm run test:api
 ```
 
-The URL and admin credentials are in `bruno/environments/local.bru`. You can also open the folder in the [Bruno](https://www.usebruno.com) app. Each run creates a user and a space in the database, and deactivates the space at the end.
+The URL and admin credentials are in `bruno/environments/local.bru`. You can also open the folder in the [Bruno](https://www.usebruno.com) app. Each run creates two users and a space in the database, and deactivates the space at the end.
 
 ---
 
@@ -247,9 +275,12 @@ src/
 ├── docs/
 │   └── openapi.ts        # OpenAPI specification
 ├── graphql/
+│   ├── errors.ts         # Error format and codes
 │   ├── resolvers.ts
-│   └── schema.graphql
+│   ├── schema.graphql
+│   └── server.ts         # HTTP and WebSocket setup
 ├── lib/
+│   ├── errors.ts         # Application errors
 │   ├── jwt.ts            # Sign and verify tokens
 │   ├── membership.ts     # Membership period
 │   ├── prisma.ts         # Prisma client instance
@@ -266,6 +297,11 @@ src/
 ├── scripts/
 │   ├── seed.ts           # Creates the admin
 │   └── watch-availability.ts  # Subscription example
+├── services/             # Business logic shared by REST and GraphQL
+│   ├── analytics.service.ts
+│   ├── memberships.service.ts
+│   ├── reservations.service.ts
+│   └── spaces.service.ts
 └── types/
     ├── express.d.ts
     └── index.ts
